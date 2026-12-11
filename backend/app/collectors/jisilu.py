@@ -233,9 +233,10 @@ def _fetch_tencent_quotes(client: httpx.Client, symbols: List[str]) -> Tuple[Dic
     腾讯财经批量实时行情接口（海外机房极稳）：
     支持同时拉取可转债（sh11xxxx/sz12xxxx）与正股（sh6xxxxx/sz0xxxxx/sz3xxxxx）。
     字段索引：1=名称, 2=代码, 3=现价, 4=昨收, 30=时间戳YYYYMMDDHHMMSS, 32=涨跌幅%, 37=成交额(万), 44=流通市值(亿)
+    同时返回每条记录自身的 quote_date(YYYY-MM-DD) 与全市场最新交易日，用于 100% 剔除已退市转债。
     """
     quotes: Dict[str, Dict[str, Any]] = {}
-    trade_date: Optional[str] = None
+    dates_seen: List[str] = []
     for idx in range(0, len(symbols), 60):
         batch = symbols[idx : idx + 60]
         try:
@@ -257,19 +258,24 @@ def _fetch_tencent_quotes(client: httpx.Client, symbols: List[str]) -> Tuple[Dic
                 price = _to_float(parts[3])
                 if not code or price is None or price <= 0:
                     continue
-                if not trade_date and len(parts[30]) >= 8 and parts[30][:8].isdigit():
+                quote_date = ""
+                if len(parts[30]) >= 8 and parts[30][:8].isdigit():
                     raw_d = parts[30][:8]
-                    trade_date = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}"
+                    quote_date = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}"
+                    dates_seen.append(quote_date)
                 quotes[code] = {
                     "name": parts[1].strip(),
                     "price": price,
                     "increase_rt": _to_float(parts[32]),
                     "volume_wan": _to_float(parts[37]),
                     "float_mv_yi": _to_float(parts[44]) if len(parts) > 44 else None,
+                    "quote_date": quote_date,
                 }
         except Exception:
             continue
-    return quotes, trade_date
+    # 取全市场最新日期作为当前真实交易日（避免被退市债的历史时间戳污染）
+    latest_date = max(dates_seen) if dates_seen else None
+    return quotes, latest_date
 
 
 def _fetch_sina_cb_list(client: httpx.Client) -> Dict[str, Dict[str, Any]]:
@@ -431,6 +437,7 @@ def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, 
             used_sources.append("腾讯实时行情")
 
     today_dt = datetime.now()
+    ref_trade_date = trade_date or today_dt.strftime("%Y-%m-%d")
     results: List[Dict[str, Any]] = []
 
     for code in all_bond_codes:
@@ -438,13 +445,26 @@ def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, 
         tq = tq_map.get(code) or {}
         sq_bond = sina_quotes.get(code) or {}
 
-        # 价格优先腾讯实时，次选新浪，最后东财静态价
-        price = tq.get("price") or sq_bond.get("price") or _to_float(meta.get("CURRENT_BOND_PRICE"))
-        if price is None or price <= 0:
+        # 1. 强过滤退市/已强赎/摘牌僵尸债：
+        #    若腾讯有返回该债报价，则必须为最新交易日且当日有成交；仅当腾讯未返回时才参考新浪当日成交
+        tq_date = tq.get("quote_date") or ""
+        tq_vol = tq.get("volume_wan") or 0.0
+        sq_vol = sq_bond.get("volume_wan") or 0.0
+        if tq_date:
+            is_active_today = (tq_date == ref_trade_date) and (tq_vol > 0)
+        else:
+            is_active_today = bool(sq_bond) and (sq_vol > 0)
+        if not is_active_today:
             continue
 
-        # 如果既不在腾讯实时也不在新浪活跃列表，大概率已摘牌或停牌，跳过静态陈旧记录
-        if not tq and not sq_bond:
+        # 2. 若到期日早于当前交易日，直接剔除
+        maturity_raw = str(meta.get("EXPIRE_DATE") or "")[:10]
+        if maturity_raw and len(maturity_raw) == 10 and maturity_raw < ref_trade_date:
+            continue
+
+        # 价格优先腾讯实时（仅当腾讯也是最新交易日），次选新浪
+        price = (tq.get("price") if tq_date == ref_trade_date else None) or sq_bond.get("price")
+        if price is None or price <= 0:
             continue
 
         bond_nm = NAME_CORRECTIONS.get(
@@ -455,7 +475,11 @@ def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, 
         stock_q = tq_map.get(stock_id) or {}
         stock_nm = str(stock_q.get("name") or meta.get("SECURITY_SHORT_NAME") or "").strip()
 
-        increase_rt = tq.get("increase_rt") if tq.get("increase_rt") is not None else sq_bond.get("increase_rt")
+        increase_rt = (
+            tq.get("increase_rt")
+            if (tq_date == ref_trade_date and tq.get("increase_rt") is not None)
+            else sq_bond.get("increase_rt")
+        )
         sprice = stock_q.get("price")
         sincrease_rt = stock_q.get("increase_rt")
         stock_float_mv = stock_q.get("float_mv_yi")
@@ -475,11 +499,14 @@ def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, 
 
         double_low = round(price + premium_rt, 2) if (price is not None and premium_rt is not None) else None
 
-        volume_wan = tq.get("volume_wan") if tq.get("volume_wan") is not None else sq_bond.get("volume_wan")
+        volume_wan = (
+            tq.get("volume_wan")
+            if (tq_date == ref_trade_date and tq.get("volume_wan") is not None)
+            else sq_bond.get("volume_wan")
+        )
         curr_iss_amt = _to_float(meta.get("ACTUAL_ISSUE_SCALE"))
         turnover_rt = _calc_jisilu_turnover(volume_wan, curr_iss_amt, price)
 
-        maturity_raw = str(meta.get("EXPIRE_DATE") or "")[:10]
         year_left = None
         if maturity_raw and len(maturity_raw) == 10:
             try:
