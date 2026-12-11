@@ -1,6 +1,6 @@
 import React from 'react'
-import { AlertTriangle, Flame, RefreshCw, Sparkles, Target, TrendingUp } from 'lucide-react'
-import { fmtNum, fmtPct, pctColor } from '../api/client'
+import { AlertTriangle, ExternalLink, Flame, RefreshCw, Sparkles, Target, TrendingUp } from 'lucide-react'
+import { fmtNum, fmtPct, IS_STATIC_MODE, pctColor, REPO_URL } from '../api/client'
 
 interface Props {
   data: any
@@ -40,6 +40,32 @@ export const DashboardPage: React.FC<Props> = ({ data, onNavigate, onCollect, co
 
   return (
     <div className="space-y-6">
+      {data.snapshot?.is_complete === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <div>
+            <strong>当前为集思录未登录样本（仅 {data.snapshot?.total_bonds} 只）：</strong>
+            为保证口径纯粹、不混入退市债，本系统唯一采用集思录转债数据。配置 <code className="rounded bg-white px-1 py-0.5 font-mono">JISILU_COOKIE</code> 后即可自动解锁全市场 450+ 只存续转债及完整强赎/下修/纯债价值。
+          </div>
+          {IS_STATIC_MODE && REPO_URL ? (
+            <a
+              href={`${REPO_URL}/settings/secrets/actions`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
+            >
+              去配置 JISILU_COOKIE <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <button
+              onClick={() => onNavigate('settings')}
+              className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
+            >
+              前往设置 Cookie
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 全市场温度卡片 */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
