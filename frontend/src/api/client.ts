@@ -270,8 +270,10 @@ function mergeLocalWatchlist(baseWatchlist: any, allBonds: BondRow[]) {
 async function fetchStaticJson(path: string, bustCache = false) {
   const key = path
   if (!bustCache && staticCache.has(key)) return staticCache.get(key)
-  const url = bustCache ? `${path}?t=${Date.now()}` : path
-  const res = await fetch(url)
+  // 永远附带时间戳并禁用浏览器/CDN缓存，避免 GitHub Pages 10分钟缓存导致看到旧快照
+  const sep = path.includes('?') ? '&' : '?'
+  const url = `${path}${sep}t=${Date.now()}`
+  const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) return null
   const data = await res.json()
   staticCache.set(key, data)
