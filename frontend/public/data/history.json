@@ -3,28 +3,28 @@
     {
       "id": 20261211,
       "trade_date": "2026-12-11",
-      "captured_at": "2026-12-12 01:30:24",
-      "source": "集思录(样本) + 同花顺条款库+新浪行情+腾讯实时行情全量聚合（配置集思录Cookie可补齐强赎/下修/纯债价值）",
-      "is_complete": 0,
-      "total_bonds": 975,
+      "captured_at": "2026-12-12 01:40:00",
+      "source": "集思录全量 (Cookie)",
+      "is_complete": 1,
+      "total_bonds": 308,
       "file": "snapshots/2026-12-11.json",
       "summary": {
-        "total_count": 975,
-        "avg_price": 147.37,
-        "median_price": 131.5,
-        "median_premium": 49.87,
-        "median_double_low": 188.84,
-        "up_count": 83,
+        "total_count": 308,
+        "avg_price": 137.4,
+        "median_price": 126.12,
+        "median_premium": 59.59,
+        "median_double_low": 194.38,
+        "up_count": 82,
         "down_count": 220,
-        "flat_count": 672,
-        "discount_count": 149,
-        "low_price_count": 142,
-        "high_price_count": 509,
-        "stock_rally_count": 15,
-        "total_volume_yi": 590.74,
-        "temperature_label": "过热/注意溢价回撤"
+        "flat_count": 6,
+        "discount_count": 5,
+        "low_price_count": 28,
+        "high_price_count": 120,
+        "stock_rally_count": 5,
+        "total_volume_yi": 590.09,
+        "temperature_label": "偏热/结构活跃"
       }
     }
   ],
-  "updated_at": "2026-12-12 01:30:24"
+  "updated_at": "2026-12-12 01:40:00"
 }
