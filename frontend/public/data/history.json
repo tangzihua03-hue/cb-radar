@@ -3,8 +3,8 @@
     {
       "id": 20261211,
       "trade_date": "2026-12-11",
-      "captured_at": "2026-12-12 01:40:00",
-      "source": "集思录全量 (Cookie)",
+      "captured_at": "2026-12-12 01:41:13",
+      "source": "集思录全量 (已登录 Cookie)",
       "is_complete": 1,
       "total_bonds": 308,
       "file": "snapshots/2026-12-11.json",
@@ -26,5 +26,5 @@
       }
     }
   ],
-  "updated_at": "2026-12-12 01:40:00"
+  "updated_at": "2026-12-12 01:41:13"
 }
