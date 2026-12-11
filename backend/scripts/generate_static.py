@@ -113,7 +113,7 @@ def main() -> None:
 
     # 2. A 股热点与关联转债映射
     print("[CB Radar] 开始采集当日 A 股领涨热点并匹配关联可转债...")
-    hot_themes = collect_hot_themes_and_match(bonds, top_n=12)
+    hot_themes = collect_hot_themes_and_match(bonds, top_n=12, trade_date=trade_date)
     print(f"[CB Radar] 匹配 A 股热点 {len(hot_themes)} 个")
 
     # 3. 正股大涨归因

@@ -46,7 +46,7 @@ def run_daily_collection(trigger_type: str = "manual", send_notify: bool = True)
         is_complete = 1 if bond_res["is_complete"] else 0
 
         # 2. 采集当日 A 股热点并自动匹配关联可转债（同时回写 concepts 字段）
-        hot_themes = collect_hot_themes_and_match(bonds, top_n=12)
+        hot_themes = collect_hot_themes_and_match(bonds, top_n=12, trade_date=trade_date)
 
         # 3. 采集正股大涨(>5%)归因与原文链接
         rally_news = collect_rally_news(bonds, trade_date=trade_date, threshold_pct=rally_threshold)
