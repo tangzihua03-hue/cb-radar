@@ -77,8 +77,11 @@ jobs:
               ARGS="$ARGS --recalc-only"
             fi
           elif [ "${{ github.event_name }}" = "push" ] && [ -f "frontend/public/data/latest.json" ]; then
-            # 推送修改 watchlist.md 或页面代码时，若已有行情快照则秒级重算关注池
-            ARGS="--recalc-only"
+            CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
+            if [ "$CHANGED" = "watchlist.md" ]; then
+              # 仅修改个人关注池时秒级重算，不重复拉行情
+              ARGS="--recalc-only"
+            fi
           fi
           python3 backend/scripts/generate_static.py $ARGS
 
@@ -89,7 +92,8 @@ jobs:
           git add frontend/public/data/
           if ! git diff --cached --quiet; then
             git commit -m "data: 更新每日可转债快照 [skip ci]"
-            git push
+            git pull --rebase --autostash origin ${{ github.ref_name }} || true
+            git push origin HEAD:${{ github.ref_name }}
           else
             echo "快照无变更，跳过提交"
           fi

@@ -355,10 +355,45 @@ def _fetch_em_cb_metadata(client: httpx.Client) -> Dict[str, Dict[str, Any]]:
     return bonds_meta
 
 
+def _fetch_ths_cb_metadata(client: httpx.Client) -> Dict[str, Dict[str, Any]]:
+    """同花顺可转债公开基础表（单接口返回全市场转债对应的正股代码、转股价、到期日、发行规模）。"""
+    bonds_meta: Dict[str, Dict[str, Any]] = {}
+    try:
+        resp = client.get(
+            "https://data.10jqka.com.cn/ipo/kzz/",
+            headers={
+                "User-Agent": HEADERS_SINA["User-Agent"],
+                "Referer": "https://data.10jqka.com.cn/",
+            },
+        )
+        if resp.status_code != 200:
+            return bonds_meta
+        data = resp.json()
+        rows = data.get("list") or []
+        for row in rows:
+            code = str(row.get("bond_code") or "").strip()
+            if not code or not row.get("listing_date"):
+                continue
+            bonds_meta[code] = {
+                "SECURITY_CODE": code,
+                "SECURITY_NAME_ABBR": str(row.get("bond_name") or "").strip(),
+                "CONVERT_STOCK_CODE": str(row.get("code") or "").strip(),
+                "SECURITY_SHORT_NAME": str(row.get("name") or "").strip(),
+                "TRANSFER_PRICE": row.get("price"),
+                "ACTUAL_ISSUE_SCALE": row.get("issue_total"),
+                "EXPIRE_DATE": str(row.get("expire_date") or "")[:10],
+                "RATING": str(row.get("rating") or "").strip(),
+                "LISTING_DATE": str(row.get("listing_date") or "")[:10],
+            }
+    except Exception:
+        pass
+    return bonds_meta
+
+
 def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, Any]], Optional[str], List[str]]:
     """
     多源聚合兜底（专门适配 GitHub Actions 境外机房）：
-    1. 东财数据中心 RPT_BOND_CB_LIST 获取全市场存续转债条款（转股价/强赎价/评级/到期日/正股代码）
+    1. 东财数据中心 RPT_BOND_CB_LIST + 同花顺公开可转债基础表 获取全市场存续转债条款（正股代码/转股价/强赎价/评级/到期日）
     2. 新浪财经 + 腾讯财经双源拉取全市场转债与对应正股实时行情、成交额与流通市值
     3. 严格按集思录口径计算转股价值、溢价率、双低与债券市值换手率
     """
@@ -367,6 +402,10 @@ def _fetch_multi_source_fallback(timeout: float = 20.0) -> Tuple[List[Dict[str, 
         bonds_meta = _fetch_em_cb_metadata(client)
         if bonds_meta:
             used_sources.append("东财条款库")
+        else:
+            bonds_meta = _fetch_ths_cb_metadata(client)
+            if bonds_meta:
+                used_sources.append("同花顺条款库")
 
         sina_quotes = _fetch_sina_cb_list(client)
         if sina_quotes:
