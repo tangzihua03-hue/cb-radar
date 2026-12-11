@@ -2,18 +2,26 @@ name: 每日可转债采集与自动发布
 
 on:
   schedule:
-    # 周一至周五 北京时间 15:20（UTC 07:20）自动采集收盘数据并推送
-    - cron: "20 7 * * 1-5"
+    # 1) 交易日北京时间 16:00（UTC 08:00）：主收盘结算 + 大涨(>5%)归因 + 发送每日消息推送
+    - cron: "0 8 * * 1-5"
+    # 2) 交易日北京时间 17:00~21:00 每小时（UTC 09~13）：盘后补抓晚间正式公告、韭研异动解析与 7x24 资讯（静默更新）
+    - cron: "0 9,10,11,12,13 * * 1-5"
+    # 3) 交易日北京时间 10:00~15:00 每小时（UTC 02~07）：每小时静默刷新 7x24 财经与转债资讯（不覆写 16:00 收盘大涨归因）
+    - cron: "0 2,3,5,6,7 * * 1-5"
   workflow_dispatch:
     inputs:
       send_notify:
         description: "采集完成后发送微信/飞书/邮件推送"
         type: boolean
         default: true
-      recalc_only:
-        description: "仅重算个人关注池（不重新拉取行情）"
-        type: boolean
-        default: false
+      mode:
+        description: "采集模式"
+        type: choice
+        default: "full"
+        options:
+          - "full"
+          - "news_only"
+          - "recalc_only"
   push:
     branches: ["main", "master"]
     paths:
@@ -50,7 +58,7 @@ jobs:
       - name: 安装后端依赖
         run: pip install -r backend/requirements.txt
 
-      - name: 采集可转债、A股热点、大涨归因并生成静态快照
+      - name: 采集可转债、A股热点、大涨归因与7×24资讯
         env:
           JISILU_COOKIE: ${{ secrets.JISILU_COOKIE }}
           RALLY_THRESHOLD_PCT: ${{ secrets.RALLY_THRESHOLD_PCT }}
@@ -68,21 +76,31 @@ jobs:
         run: |
           ARGS=""
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            ARGS="--notify"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ "${{ github.event.inputs.send_notify }}" = "true" ]; then
-              ARGS="$ARGS --notify"
+            if [ "${{ github.event.schedule }}" = "0 8 * * 1-5" ]; then
+              # 16:00 主收盘结算 + 大涨归因 + 每日推送
+              ARGS="--notify"
+            elif [ "${{ github.event.schedule }}" = "0 2,3,5,6,7 * * 1-5" ]; then
+              # 10:00~15:00 每小时仅刷新 7x24 资讯，不以盘中波动覆写收盘大涨归因
+              ARGS="--news-only"
+            else
+              # 17:00~21:00 每小时全量补录晚间正式公告、韭研异动与 7x24 资讯（静默更新）
+              ARGS=""
             fi
-            if [ "${{ github.event.inputs.recalc_only }}" = "true" ]; then
-              ARGS="$ARGS --recalc-only"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ github.event.inputs.mode }}" = "news_only" ]; then
+              ARGS="--news-only"
+            elif [ "${{ github.event.inputs.mode }}" = "recalc_only" ]; then
+              ARGS="--recalc-only"
+            elif [ "${{ github.event.inputs.send_notify }}" = "true" ]; then
+              ARGS="--notify"
             fi
           elif [ "${{ github.event_name }}" = "push" ] && [ -f "frontend/public/data/latest.json" ]; then
             CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
             if [ "$CHANGED" = "watchlist.md" ]; then
-              # 仅修改个人关注池时秒级重算，不重复拉行情
               ARGS="--recalc-only"
             fi
           fi
+          echo "[Workflow] 执行参数: $ARGS"
           python3 backend/scripts/generate_static.py $ARGS
 
       - name: 保存历史快照回仓库（持久化最近30天数据）
@@ -91,7 +109,7 @@ jobs:
           git config user.email "cb-radar-bot@users.noreply.github.com"
           git add frontend/public/data/
           if ! git diff --cached --quiet; then
-            git commit -m "data: 更新每日可转债快照 [skip ci]"
+            git commit -m "data: 更新每日可转债与资讯快照 [skip ci]"
             git pull --rebase --autostash origin ${{ github.ref_name }} || true
             git push origin HEAD:${{ github.ref_name }}
           else

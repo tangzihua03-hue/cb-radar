@@ -26,7 +26,7 @@ const NAV_ITEMS: Array<{ key: NavKey; label: string; short: string; icon: React.
   { key: 'hotspots', label: 'A股热点转债', short: '热点', icon: Flame },
   { key: 'screener', label: '分层选券', short: '选券', icon: SlidersHorizontal },
   { key: 'clauses', label: '强赎与下修', short: '条款', icon: AlertTriangle },
-  { key: 'rally', label: '大涨归因', short: '异动', icon: TrendingUp },
+  { key: 'rally', label: '异动与资讯', short: '资讯', icon: TrendingUp },
   { key: 'settings', label: '采集与推送', short: '设置', icon: Settings },
 ]
 
@@ -103,7 +103,7 @@ export const App: React.FC = () => {
             <div>
               <div className="text-sm font-bold tracking-tight text-ink">CB Radar · 可转债每日投研站</div>
               <div className="hidden text-[11px] text-slate-500 sm:block">
-                集思录口径 · 盈亏不对称优先 · 每日收盘自动更新
+                集思录唯一转债口径 · 16:00 收盘结算 · 每小时资讯更新
               </div>
             </div>
           </div>
@@ -190,7 +190,13 @@ export const App: React.FC = () => {
           {nav === 'hotspots' && (
             <HotspotsPage themes={dashData?.hot_themes || []} onWatchChanged={() => loadAll(selectedSnap)} />
           )}
-          {nav === 'rally' && <RallyPage items={dashData?.rally_news || []} />}
+          {nav === 'rally' && (
+            <RallyPage
+              items={dashData?.rally_news || []}
+              marketNews={dashData?.market_news || []}
+              newsUpdatedAt={dashData?.news_updated_at}
+            />
+          )}
           {nav === 'settings' && <SettingsPage />}
 
           <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-[11px] text-slate-400">

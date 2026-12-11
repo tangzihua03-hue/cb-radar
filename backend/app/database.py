@@ -36,7 +36,7 @@ def db_session():
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "jisilu_cookie": os.environ.get("JISILU_COOKIE", ""),
     "schedule_enabled": True,
-    "schedule_cron": "15 15 * * 1-5",  # 每个交易日 15:15 自动采集
+    "schedule_cron": "0 16 * * 1-5",  # 每个交易日 16:00 主收盘采集与大涨归因
     "rally_threshold_pct": 5.0,
     "notify_feishu_webhook": os.environ.get("NOTIFY_FEISHU_WEBHOOK", ""),
     "notify_wecom_webhook": os.environ.get("NOTIFY_WECOM_WEBHOOK", ""),

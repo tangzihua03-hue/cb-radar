@@ -171,6 +171,17 @@ export interface RallyNewsItem {
   published_at: string
 }
 
+export interface MarketNewsItem {
+  id: string
+  source: string
+  title: string
+  summary: string
+  published_at: string
+  url: string
+  tags: string[]
+  is_cb_related: boolean
+}
+
 const LOCAL_WATCH_KEY = 'cb_radar_local_watchlist_v1'
 const staticCache = new Map<string, any>()
 

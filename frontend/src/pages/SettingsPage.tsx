@@ -49,7 +49,8 @@ export const SettingsPage: React.FC = () => {
           </div>
           <p className="text-xs leading-relaxed text-slate-600">
             当前网站运行在 <strong>GitHub Actions + 免费静态托管</strong> 模式下：无需开机、无需云服务器。
-            每个交易日北京时间 <strong>15:20</strong> 云端自动执行数据采集、生成最新静态快照、更新网站并发送每日消息推送。
+            调度策略：每个交易日北京时间 <strong>16:00</strong> 执行主收盘结算、正股大涨(&gt;5%)归因并自动发送每日推送；
+            <strong>17:00～21:00 每小时</strong>静默补抓盘后正式公告与韭研解析；<strong>10:00～15:00 每小时</strong>静默刷新 7×24 财经与转债快讯。
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             {REPO_URL && (
