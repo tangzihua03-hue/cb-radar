@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   AlertTriangle,
+  Briefcase,
   Flame,
   LayoutDashboard,
   RefreshCw,
@@ -11,17 +12,20 @@ import {
 } from 'lucide-react'
 import { api, IS_STATIC_MODE, REPO_URL, SnapshotInfo } from './api/client'
 import { DashboardPage } from './pages/DashboardPage'
+import { HoldingsPage } from './pages/HoldingsPage'
 import { WatchlistPage } from './pages/WatchlistPage'
 import { ScreenerPage } from './pages/ScreenerPage'
 import { ClausesPage } from './pages/ClausesPage'
 import { HotspotsPage } from './pages/HotspotsPage'
 import { RallyPage } from './pages/RallyPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { HoldingItem, loadHoldings } from './utils/holdingsStore'
 
-type NavKey = 'dashboard' | 'watchlist' | 'screener' | 'clauses' | 'hotspots' | 'rally' | 'settings'
+type NavKey = 'dashboard' | 'holdings' | 'watchlist' | 'hotspots' | 'screener' | 'clauses' | 'rally' | 'settings'
 
 const NAV_ITEMS: Array<{ key: NavKey; label: string; short: string; icon: React.FC<{ className?: string }> }> = [
   { key: 'dashboard', label: '每日总览', short: '总览', icon: LayoutDashboard },
+  { key: 'holdings', label: '我的持仓', short: '持仓', icon: Briefcase },
   { key: 'watchlist', label: '个人关注池', short: '关注', icon: Target },
   { key: 'hotspots', label: 'A股热点转债', short: '热点', icon: Flame },
   { key: 'screener', label: '分层选券', short: '选券', icon: SlidersHorizontal },
@@ -35,6 +39,7 @@ export const App: React.FC = () => {
   const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([])
   const [selectedSnap, setSelectedSnap] = useState<number | undefined>(undefined)
   const [dashData, setDashData] = useState<any>(null)
+  const [holdings, setHoldings] = useState<HoldingItem[]>(() => loadHoldings())
   const [collecting, setCollecting] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -54,9 +59,9 @@ export const App: React.FC = () => {
       api.clearStaticCache()
       await loadAll(undefined)
       if (REPO_URL) {
-        setToast('已重新加载云端最新快照；如需立刻手动抓取盘中最新数据，请点「采集与推送」前往 GitHub Actions 运行一次。')
+        setToast('已重新加载云端最新快照；如需立刻手动抓取最新数据，请点「采集与推送」前往 GitHub Actions 运行一次。')
       } else {
-        setToast('已刷新云端快照数据（每日 15:20 由 GitHub Actions 自动更新）。')
+        setToast('已刷新云端快照数据（16:00 主收盘结算 + 每小时 7×24 资讯刷新）。')
       }
       setTimeout(() => setToast(null), 4000)
       return
@@ -68,7 +73,6 @@ export const App: React.FC = () => {
       if (!res.ok) {
         setToast(res.message || '采集任务已在运行中')
       }
-      // 轮询直到后台采集结束
       const timer = setInterval(async () => {
         try {
           const h = await api.health()
@@ -160,6 +164,15 @@ export const App: React.FC = () => {
                 >
                   <Icon className="h-4 w-4" />
                   <span>{item.label}</span>
+                  {item.key === 'holdings' && holdings.length > 0 && (
+                    <span
+                      className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                        active ? 'bg-white/20 text-white' : 'bg-blue-100 text-brand'
+                      }`}
+                    >
+                      {holdings.length}
+                    </span>
+                  )}
                   {item.key === 'watchlist' && (dashData?.watchlist?.counts?.triggered || 0) > 0 && (
                     <span
                       className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
@@ -184,6 +197,15 @@ export const App: React.FC = () => {
               collecting={collecting}
             />
           )}
+          {nav === 'holdings' && (
+            <HoldingsPage
+              holdings={holdings}
+              onHoldingsChange={setHoldings}
+              allBonds={dashData?.all_bonds || []}
+              clauses={dashData?.clauses}
+              rallyNews={dashData?.rally_news || []}
+            />
+          )}
           {nav === 'watchlist' && <WatchlistPage data={dashData?.watchlist} onReload={() => loadAll(selectedSnap)} />}
           {nav === 'screener' && <ScreenerPage snapshotId={selectedSnap} onWatchChanged={() => loadAll(selectedSnap)} />}
           {nav === 'clauses' && <ClausesPage data={dashData?.clauses} />}
@@ -200,7 +222,7 @@ export const App: React.FC = () => {
           {nav === 'settings' && <SettingsPage />}
 
           <footer className="mt-8 border-t border-slate-200 pt-4 text-center text-[11px] text-slate-400">
-            CB Radar · 数据自动采集自公开市场接口（集思录/东财/韭研公社），仅供个人投研参考，不构成任何投资建议。
+            CB Radar · 转债数据唯一以集思录为准，资讯来自公开财经接口，仅供个人投研参考，不构成任何投资建议。
           </footer>
         </main>
       </div>
@@ -224,9 +246,9 @@ export const App: React.FC = () => {
           )
         })}
         <button
-          onClick={() => setNav(nav === 'rally' ? 'settings' : 'rally')}
+          onClick={() => setNav(nav === 'clauses' ? 'rally' : nav === 'rally' ? 'settings' : 'clauses')}
           className={`flex flex-1 flex-col items-center justify-center py-2 text-[10px] font-medium ${
-            nav === 'rally' || nav === 'settings' ? 'text-brand' : 'text-slate-500'
+            nav === 'clauses' || nav === 'rally' || nav === 'settings' ? 'text-brand' : 'text-slate-500'
           }`}
         >
           <Settings className="mb-0.5 h-4 w-4" />

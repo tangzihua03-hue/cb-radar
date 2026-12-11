@@ -168,6 +168,7 @@ def get_dashboard(snapshot_id: Optional[int] = None):
         "clauses": clauses,
         "hot_themes": hot_rows,
         "rally_news": rally_rows,
+        "all_bonds": [{k: v for k, v in b.items() if k != "raw_json"} for b in bonds],
         "pipeline_running": is_pipeline_running(),
     }
 
