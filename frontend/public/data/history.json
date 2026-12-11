@@ -1,0 +1,30 @@
+{
+  "snapshots": [
+    {
+      "id": 20261211,
+      "trade_date": "2026-12-11",
+      "captured_at": "2026-12-12 01:19:12",
+      "source": "集思录公开样本 (前30只，请配置Cookie获取全量)",
+      "is_complete": 0,
+      "total_bonds": 29,
+      "file": "snapshots/2026-12-11.json",
+      "summary": {
+        "total_count": 29,
+        "avg_price": 142.31,
+        "median_price": 129.52,
+        "median_premium": 7.77,
+        "median_double_low": 135.14,
+        "up_count": 9,
+        "down_count": 19,
+        "flat_count": 1,
+        "discount_count": 5,
+        "low_price_count": 1,
+        "high_price_count": 14,
+        "stock_rally_count": 0,
+        "total_volume_yi": 50.84,
+        "temperature_label": "过热/注意溢价回撤"
+      }
+    }
+  ],
+  "updated_at": "2026-12-12 01:19:12"
+}
