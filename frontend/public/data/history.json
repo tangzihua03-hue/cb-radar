@@ -3,7 +3,7 @@
     {
       "id": 20261217,
       "trade_date": "2026-12-17",
-      "captured_at": "2026-12-17 22:49:45",
+      "captured_at": "2026-12-17 23:32:04",
       "source": "集思录未登录样本 (仅前 28 只，请在 GitHub Secrets 配置 JISILU_COOKIE 解锁全量)",
       "is_complete": 0,
       "total_bonds": 28,
@@ -101,5 +101,5 @@
       }
     }
   ],
-  "updated_at": "2026-12-17 22:49:45"
+  "updated_at": "2026-12-17 23:32:04"
 }
