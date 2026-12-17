@@ -1,6 +1,31 @@
 {
   "snapshots": [
     {
+      "id": 20261217,
+      "trade_date": "2026-12-17",
+      "captured_at": "2026-12-17 22:49:45",
+      "source": "集思录未登录样本 (仅前 28 只，请在 GitHub Secrets 配置 JISILU_COOKIE 解锁全量)",
+      "is_complete": 0,
+      "total_bonds": 28,
+      "file": "snapshots/2026-12-17.json",
+      "summary": {
+        "total_count": 28,
+        "avg_price": 138.87,
+        "median_price": 124.03,
+        "median_premium": 6.28,
+        "median_double_low": 131.74,
+        "up_count": 11,
+        "down_count": 15,
+        "flat_count": 2,
+        "discount_count": 3,
+        "low_price_count": 5,
+        "high_price_count": 11,
+        "stock_rally_count": 0,
+        "total_volume_yi": 39.93,
+        "temperature_label": "偏热/结构活跃"
+      }
+    },
+    {
       "id": 20261216,
       "trade_date": "2026-12-16",
       "captured_at": "2026-12-17 03:14:24",
@@ -76,5 +101,5 @@
       }
     }
   ],
-  "updated_at": "2026-12-17 03:14:24"
+  "updated_at": "2026-12-17 22:49:45"
 }
